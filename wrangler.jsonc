@@ -1,0 +1,52 @@
+{
+	"$schema": "https://json.schemastore.org/wrangler.json",
+	"name": "dont-trust-this-captcha",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-06-01",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true
+	},
+	"routes": [
+		{
+			"pattern": "verify-browser.l5z12.dev",
+			"custom_domain": true
+		},
+		{
+			"pattern": "dont-trust-this-captcha.l5z12.dev",
+			"custom_domain": true
+		}
+	],
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"not_found_handling": "none"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "STATE",
+			"id": "2028af82cf6e4868bf450581a77583fb"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "BROKER",
+				"class_name": "TokenBroker"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"TokenBroker"
+			]
+		}
+	],
+	"vars": {
+		"TURNSTILE_SITE_KEY": "0x4AAAAAADxhF4RfPOPNiseu"
+	}
+}
