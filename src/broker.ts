@@ -39,7 +39,22 @@ export class TokenBroker implements DurableObject {
       writer.write(encoder.encode(": ready\n\n")).catch(() => {
         this.removeWaiter(hex, writer);
       });
-      writer.closed.catch(() => {}).finally(() => this.removeWaiter(hex, writer));
+
+      // Keep the stream alive through intermediate proxies. Comment lines
+      // are ignored by EventSource and won't trip the client's message
+      // handlers. Also serves as a dead-client detector — a failed write
+      // triggers cleanup.
+      const heartbeat = setInterval(() => {
+        writer.write(encoder.encode(": hb\n\n")).catch(() => {
+          clearInterval(heartbeat);
+          this.removeWaiter(hex, writer);
+        });
+      }, 20_000);
+
+      writer.closed.catch(() => {}).finally(() => {
+        clearInterval(heartbeat);
+        this.removeWaiter(hex, writer);
+      });
 
       // Race-fill: if the token was consumed between the client's request
       // and this handler running, flush the event immediately.

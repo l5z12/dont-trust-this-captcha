@@ -87,7 +87,7 @@ function brokerStub(env: Env): DurableObjectStub {
 }
 
 export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
 
     if (req.method === "GET" && url.pathname === "/api/config") {
@@ -150,12 +150,17 @@ export default {
       }
       await env.STATE.delete(TOKEN_PREFIX + hex);
       const n = await bumpCount(env.STATE);
-      // Fire-and-forget: tell the broker to notify any SSE listeners.
-      brokerStub(env)
-        .fetch(`https://broker.local/notify?hex=${hex}&count=${n}`, {
-          method: "POST",
-        })
-        .catch(() => {});
+      // Tell the broker to notify any SSE listeners. Register with waitUntil
+      // so the edge doesn't cancel the subrequest when we return the PS
+      // response body — that's the difference that made this work locally
+      // but not on prod.
+      ctx.waitUntil(
+        brokerStub(env)
+          .fetch(`https://broker.local/notify?hex=${hex}&count=${n}`, {
+            method: "POST",
+          })
+          .catch(() => {}),
+      );
       return new Response(renderScript(n, url.origin), {
         headers: {
           "content-type": "text/plain; charset=utf-8",
